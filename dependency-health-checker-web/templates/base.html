@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dependency Health Checker{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'checker/css/style.css' %}">
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav__inner">
+      <a href="{% url 'checker:home' %}" class="brand"><span class="brand__mark">&#9829;</span> DepHealth</a>
+      <nav>
+        <a href="{% url 'checker:home' %}">Analyze</a>
+        <a href="{% url 'checker:history' %}">History</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">{% block content %}{% endblock %}</main>
+  <footer class="footer container">
+    Data from PyPI, the npm registry and OSV.dev. A score is a starting point for a conversation, not a verdict.
+  </footer>
+  <script src="{% static 'checker/js/main.js' %}"></script>
+</body>
+</html>

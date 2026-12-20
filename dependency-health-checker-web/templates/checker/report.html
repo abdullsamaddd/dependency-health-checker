@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Report - {{ analysis.source_name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'checker:home' %}">&larr; New analysis</a></p>
+
+<section class="card summary">
+  <div class="ring ring--{{ analysis.band }}" style="--pct: {{ analysis.overall_score|default:0 }}">
+    <div><strong>{{ analysis.overall_score|default_if_none:"–" }}</strong><small>/ 100</small></div>
+  </div>
+  <div class="summary__text">
+    <h1>Dependency Health Report</h1>
+    <p class="muted">{{ analysis.source_name }} &middot; {{ analysis.created_at|date:"M j, Y H:i" }} UTC
+      {% if not analysis.include_dev and analysis.source_type == "package.json" %}&middot; devDependencies skipped{% endif %}</p>
+    <span class="badge badge--{{ analysis.band }}">{{ analysis.band_label }}</span>
+    <div class="stats">
+      <div><b>{{ analysis.dependency_count }}</b><span>checked</span></div>
+      <div><b class="t-good">{{ analysis.healthy_count }}</b><span>healthy</span></div>
+      <div><b class="t-warn">{{ analysis.attention_count }}</b><span>need attention</span></div>
+      <div><b class="t-bad">{{ analysis.abandoned_count }}</b><span>abandoned</span></div>
+      <div><b class="t-bad">{{ analysis.vulnerable_count }}</b><span>vulnerable</span></div>
+    </div>
+    <p><a class="btn btn--ghost" href="{% url 'checker:export' analysis.pk %}">Export JSON</a></p>
+  </div>
+</section>
+
+{% for w in analysis.warnings %}<div class="alert alert--warn" role="alert">{{ w }}</div>{% endfor %}
+
+{% if analysis.suggestions %}
+<section class="card">
+  <h2>Suggestions</h2>
+  <ol class="suggestions">{% for s in analysis.suggestions %}<li>{{ s }}</li>{% endfor %}</ol>
+</section>
+{% else %}
+<section class="card"><h2>Suggestions</h2><div class="empty">Nothing to fix. Every dependency passed its checks.</div></section>
+{% endif %}
+
+<section class="card">
+  <div class="toolbar">
+    <h2>Dependencies</h2>
+    <input type="search" id="dep-filter" placeholder="Filter by name..." aria-label="Filter dependencies">
+  </div>
+  <div class="chips" id="status-chips">
+    <button class="chip is-active" data-status="all">All</button>
+    <button class="chip" data-status="abandoned">Abandoned</button>
+    <button class="chip" data-status="unhealthy">Unhealthy</button>
+    <button class="chip" data-status="at-risk">At risk</button>
+    <button class="chip" data-status="watch">Watch</button>
+    <button class="chip" data-status="healthy">Healthy</button>
+  </div>
+
+  <div class="deps">
+    <div class="dep dep--head"><span>Status</span><span>Package</span><span>Version</span><span>Last release</span><span>Maintenance</span><span>Vulns</span><span>Score</span></div>
+    {% for r in results %}
+    <details class="dep-wrap" data-status="{{ r.status|slugify }}" data-name="{{ r.name|lower }}">
+      <summary class="dep">
+        <span><span class="badge badge--{{ r.status|slugify }}">{{ r.status }}</span></span>
+        <span class="dep__name">{{ r.name }}{% if r.is_dev %} <em>dev</em>{% endif %}</span>
+        <span>{{ r.checked_version|default:"–" }}</span>
+        <span>{{ r.last_release|date:"M Y"|default:"–" }}</span>
+        <span>{{ r.maintenance|title }}</span>
+        <span>{% if r.vulnerabilities %}<b class="t-bad">{{ r.vulnerabilities|length }}</b>{% else %}{% if r.error %}–{% else %}0{% endif %}{% endif %}</span>
+        <span class="dep__score">{{ r.score|default_if_none:"–" }}</span>
+      </summary>
+      <div class="dep__body">
+        {% if r.error %}<p class="t-bad">{{ r.error }}</p>{% endif %}
+        {% if r.reasons %}<ul>{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.vulnerabilities %}
+          <h4>Known vulnerabilities</h4>
+          <ul class="vulns">{% for v in r.vulnerabilities|slice:":8" %}
+            <li><a href="https://osv.dev/vulnerability/{{ v.id }}" target="_blank" rel="noopener">{{ v.id }}</a>
+              <span class="badge badge--sev-{{ v.severity|lower }}">{{ v.severity }}</span> {{ v.summary }}</li>
+          {% endfor %}</ul>
+          {% if r.vulnerabilities|length > 8 %}<p class="muted">&hellip;and {{ r.vulnerabilities|length|add:"-8" }} more.</p>{% endif %}
+        {% endif %}
+        {% if not r.reasons and not r.error and not r.vulnerabilities %}<p class="muted">All checks passed.</p>{% endif %}
+        <p class="muted">Declared as <code>{{ r.spec|default:"(no version)" }}</code> &middot;
+          latest <code>{{ r.latest_version|default:"–" }}</code> &middot;
+          <a href="{{ r.registry_url }}" target="_blank" rel="noopener">View on {{ r.ecosystem }}</a></p>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  <div class="empty" id="no-match" hidden>No dependencies match that filter.</div>
+</section>
+{% endblock %}

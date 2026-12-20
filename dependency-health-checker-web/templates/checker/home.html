@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Is that library <span class="accent">abandoned</span>?</h1>
+  <p>Paste a <code>package.json</code> or <code>requirements.txt</code> and get a health report for every
+     dependency: last release, known vulnerabilities and maintenance status.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" id="analyze-form" class="card form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="alert alert--error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+  {% endif %}
+
+  <label for="manifest-text">{{ form.manifest_text.label }}</label>
+  {{ form.manifest_text }}
+  {% for e in form.manifest_text.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+
+  <div class="or"><span>or</span></div>
+
+  <label for="manifest-file">{{ form.manifest_file.label }}</label>
+  {{ form.manifest_file }}
+  {% for e in form.manifest_file.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+
+  <div class="options">
+    <label class="check">{{ form.include_dev }} {{ form.include_dev.label }}</label>
+    <label class="check">{{ form.check_github }} {{ form.check_github.label }}</label>
+  </div>
+
+  <div class="actions">
+    <button type="submit" class="btn btn--primary" id="analyze-btn">Analyze dependencies</button>
+    <span class="examples">Try an example:
+      <button type="button" class="link" data-example="npm">package.json</button>
+      <button type="button" class="link" data-example="pip">requirements.txt</button>
+    </span>
+  </div>
+</form>
+
+<section class="recent">
+  <h2>Recent analyses</h2>
+  {% if recent %}
+    <ul class="list">
+    {% for a in recent %}
+      <li><a href="{% url 'checker:report' a.pk %}">
+        <span class="score-pill score-pill--{{ a.band }}">{{ a.overall_score|default_if_none:"–" }}</span>
+        <span class="list__main">{{ a.source_name }} <small>{{ a.dependency_count }} dependencies</small></span>
+        <time>{{ a.created_at|date:"M j, H:i" }}</time>
+      </a></li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">Nothing here yet. Your analyses will show up once you run one.</div>
+  {% endif %}
+</section>
+{% endblock %}

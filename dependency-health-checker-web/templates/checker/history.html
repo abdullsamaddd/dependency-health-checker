@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}History - Dependency Health Checker{% endblock %}
+{% block content %}
+<h1 class="page-title">Analysis history</h1>
+<p class="muted">Every analysis is saved, so you can reopen a report without calling the registries again.</p>
+{% if analyses %}
+<div class="card">
+  <ul class="list">
+  {% for a in analyses %}
+    <li><a href="{% url 'checker:report' a.pk %}">
+      <span class="score-pill score-pill--{{ a.band }}">{{ a.overall_score|default_if_none:"–" }}</span>
+      <span class="list__main">{{ a.source_name }}
+        <small>{{ a.dependency_count }} dependencies &middot; {{ a.abandoned_count }} abandoned &middot; {{ a.vulnerable_count }} vulnerable</small></span>
+      <time>{{ a.created_at|date:"M j, Y H:i" }}</time>
+    </a></li>
+  {% endfor %}
+  </ul>
+</div>
+{% else %}
+<div class="empty">No analyses yet. <a href="{% url 'checker:home' %}">Run your first one</a>.</div>
+{% endif %}
+{% endblock %}
